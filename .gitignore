@@ -1,0 +1,12 @@
+# Private data and local backups
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.csv
+*.ods
+*.json
+*.bak
+*.zip
+.env
+.env.*
