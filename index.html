@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#114936">
+  <title>Renoveringskassan</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="exceljs.min.js"></script>
+  <script defer src="app.js?v=3"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <span class="logo" data-icon="home"></span>Renoveringskassan
+      <div class="files">
+        <button id="upload"><span data-icon="upload"></span>Importera Excel</button>
+        <button id="download"><span data-icon="download"></span>Exportera Excel</button>
+        <button id="share" aria-label="Dela Excel-fil" title="Dela Excel-fil" hidden><span data-icon="share"></span></button>
+        <input hidden type="file" id="fileInput" accept=".xlsx">
+      </div>
+    </nav>
+  </header>
+  <main>
+    <p id="storageWarning" role="alert" hidden></p>
+    <section class="hero" aria-label="Hela kontot">
+<svg class="scene" viewBox="0 0 520 285" aria-hidden="true">
+<defs><g id="tree" fill="#114936"><path d="M0 0V-30L-25-24L-10-49L-20-45L-6-69L-14-66L0-103L14-66L6-69L20-45L10-49L25-24L0-30"></path></g><g id="win"><rect width="29" height="43" fill="#edc681" fill-opacity=".72"></rect><path d="M14 0V43M0 19H29M-3 45H32"></path></g></defs>
+<path fill="#20624d" stroke="none" d="M0 276Q73 129 155 150T315 160Q416 107 520 132V285H0Z"/>
+<circle cx="388" cy="82" r="54" fill="#e1f3a5" opacity=".06" stroke="none"/>
+<circle cx="388" cy="82" r="44" fill="#e1f3a5" opacity=".12" stroke="none"/>
+<circle cx="388" cy="82" r="37" fill="#ffda91" stroke="none"></circle>
+<path d="M70 183Q160 99 241 150T415 142T543 120M0 243Q90 181 186 203M321 188Q436 152 530 201M96 90h70m-55-7q13-19 27 0h15M237 53l9 5 10-7m8-11 7 4 7-5"></path>
+<use href="#tree" transform="translate(455 220) scale(1.46)"></use><use href="#tree" transform="translate(492 224)"></use><use href="#tree" transform="translate(110 220) scale(1.2)"></use><use href="#tree" transform="translate(71 237) scale(.8)"></use>
+<g fill="#124431"><path d="M145 221V153L213 80L277 153V221ZM277 221V153H405V221Z"></path><path d="M130 160L213 70H345L421 160H281L213 84L144 160Z"></path><path d="M307 98V53H329V124ZM303 53V46H333V53Z"></path></g>
+<path d="M232 80H353M242 92H362M253 104H372M264 116H382M275 128H392M287 140H402M156 160H266M148 215H405M201 215V171H226V215M216 193h3M283 168H397"></path>
+<use href="#win" x="159" y="168"></use><use href="#win" x="238" y="168"></use><use href="#win" x="301" y="170"></use><use href="#win" x="355" y="170"></use><use href="#win" transform="translate(202 112) scale(.75)"></use>
+<path d="M15 265Q87 218 212 221Q340 224 393 246T532 252M315 223Q437 198 527 231M90 275Q200 223 371 265M417 273L530 264M203 222L174 235M225 222L254 235"></path>
+</svg>
+      <div class="info">
+        <div class="balanceLabel"><span data-icon="wallet"></span>Totalt saldo<span id="remaining"></span></div>
+        <h1 id="total"></h1>
+        <div class="track"><div id="bar"></div></div>
+        <div class="stats">
+          <span>Insatt<b id="incoming"></b></span>
+          <span>Överfört till debetkonto<b id="outgoing"></b></span>
+        </div>
+      </div>
+      <div class="heroActions"><button id="add"><span data-icon="plus"></span>Ny transaktion</button><button id="reconcile"><span data-icon="check"></span>Stäm av saldo</button></div>
+    </section>
+    <section class="accounts" aria-labelledby="accountsHeading">
+      <div class="accountHead">
+        <h2 id="accountsHeading">Mina konton</h2>
+        <button id="manage" class="plain"><span data-icon="edit"></span>Hantera konton</button>
+      </div>
+      <div id="accountCards"></div>
+      <div id="pending" hidden>
+        <div><b id="pendingBalance"></b><small id="pendingText"></small></div>
+        <button id="allocate">Fördela</button>
+      </div>
+      <div id="scope" hidden>
+        <span id="scopeText"></span>
+        <button class="plain" id="showAll">Visa alla konton <span data-icon="close"></span></button>
+      </div>
+    </section>
+    <div id="missing" hidden><span data-icon="calendar"></span><span id="missingText"></span><button id="fillDates">Fördela datum</button></div>
+    <section class="analytics" aria-label="Analys">
+      <div class="panel trends">
+        <div class="switch" aria-label="Välj graf" role="group">
+          <button data-view="trend" aria-pressed="true"><span data-icon="trend"></span>Saldo</button>
+          <button data-view="monthly" aria-pressed="false"><span data-icon="chart"></span>Månader</button>
+          <button data-view="categories" aria-pressed="false"><span data-icon="pie"></span>Kategorier</button>
+        </div>
+        <div id="trend">
+          <div class="chartHead"><h3>Saldoutveckling</h3><span class="subtle">Registreringsordning</span></div>
+          <div id="plot"></div>
+          <div class="pointInfo" id="pointInfo"></div>
+        </div>
+        <div id="monthly" hidden>
+          <div class="chartHead"><h3>Per månad</h3><div id="pages">
+            <button class="plain" id="previous" aria-label="Äldre månader"><span data-icon="left"></span></button>
+            <button class="plain" id="next" aria-label="Nyare månader"><span data-icon="right"></span></button>
+          </div></div>
+          <div class="key"><span>Insatt</span><span>Uttag</span><small>Belopp i kr</small></div>
+          <div id="columns"></div>
+          <p id="monthNote"></p><button class="plain" id="undated" hidden></button>
+        </div>
+      </div>
+      <div class="panel breakdown" id="categories">
+        <div class="chartHead"><h3>Uttag per kategori</h3>
+          <select id="categoryMonth" aria-label="Månad för kategorier och transaktioner"></select>
+        </div>
+        <div class="chartBody">
+          <div class="ring" id="ring"><div><small>Totalt uttag</small><strong id="spent"></strong></div></div>
+          <div id="legend"></div>
+        </div>
+        <div class="legendFoot"><p id="chartHint"></p><button id="expand" class="plain" hidden></button></div>
+      </div>
+    </section>
+    <div class="sectionHead" id="transactions">
+      <h2>Transaktioner</h2><span id="count"></span>
+      <select id="month" aria-label="Välj månad"></select>
+      <button class="primary" id="addRow" aria-label="Ny rad"><span data-icon="plus"></span>Ny rad</button>
+    </div>
+    <div class="workspace">
+      <section class="panel ledger" aria-label="Transaktionslista">
+        <div class="tools">
+          <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Sök beskrivning" aria-label="Sök beskrivning"></label>
+          <select id="categoryFilter" aria-label="Filtrera kategori"></select>
+          <select id="filter" aria-label="Typ av transaktion">
+            <option value="">Alla typer</option><option value="-1">Uttag</option><option value="1">Insättningar</option><option value="move">Mellan konton</option>
+          </select>
+          <label class="sorting">
+            <span data-icon="sort"></span>Sortera
+            <select id="sortOrder" aria-label="Sortera transaktioner">
+              <option value="registered-desc">Senast tillagda först</option>
+              <option value="type-out">Uttag först</option>
+              <option value="type-in">Insättningar först</option>
+              <option value="date-desc">Datum · nyast först</option>
+              <option value="date-asc">Datum · äldst först</option>
+              <option value="description-asc">Beskrivning · A–Ö</option>
+              <option value="description-desc">Beskrivning · Ö–A</option>
+              <option value="amount-desc">Belopp · störst först</option>
+              <option value="amount-asc">Belopp · minst först</option>
+            </select>
+          </label>
+        </div>
+        <div id="selection" hidden>
+          <span id="selectionText"></span>
+          <button id="reset" class="plain">Rensa filter <span data-icon="close"></span></button>
+        </div>
+        <table>
+          <thead><tr>
+            <th scope="col"><button data-sort="description">Beskrivning<span data-icon="sort"></span></button></th>
+            <th scope="col"><button data-sort="date">Datum<span data-icon="sort"></span></button></th>
+            <th scope="col"><button data-sort="amount">Belopp<span data-icon="sort"></span></button></th>
+            <th scope="col">Saldo efteråt</th><th scope="col" aria-label="Redigera"></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" hidden>
+          <span class="emptyIcon" data-icon="book"></span>
+          <h3 id="emptyTitle"></h3><p id="emptyText"></p>
+          <button id="emptyAction"></button>
+        </div>
+      </section>
+
+    </div>
+    <footer>
+      <span data-icon="lock"></span>
+      <div>Sparas i den här webbläsaren. Exportera regelbundet till Excel för att behålla en kopia.
+        <br>Saldo efteråt följer registreringsordningen oavsett hur du sorterar listan.</div>
+    </footer>
+  </main>
+
+  <dialog id="modal" aria-labelledby="heading">
+    <form id="entry">
+      <div class="dialogHead"><h2 id="heading"></h2><button type="button" class="plain" data-close aria-label="Stäng"><span data-icon="close"></span></button></div>
+      <label>Typ<select id="kind"><option value="-1">Uttag till debetkonto</option><option value="1">Insättning</option><option value="0">Överföring mellan egna konton</option></select></label>
+      <div class="pair">
+        <label>Belopp (kr)<input required inputmode="decimal" id="amount" placeholder="0,00" maxlength="20"></label>
+        <label>Datum<input type="date" id="date"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" id="estimated">Uppskattat datum</label>
+      <label><span id="accountLabel">Konto</span><select id="account" required></select></label>
+      <label id="targetField" hidden>Till konto<select id="target"></select></label>
+      <div id="splitField" hidden>
+        <div class="splitHeading"><strong>Fördelning i kr</strong><button type="button" class="plain" id="even">Dela lika</button></div>
+        <div id="shares"></div>
+        <div id="splitStatus" aria-live="polite"></div>
+        <button type="button" class="plain" id="remainder" hidden></button>
+      </div>
+      <label>Beskrivning<input required id="description" maxlength="160" placeholder="Vad gäller överföringen?"></label>
+      <label id="categoryField">Kategori<select id="category"></select></label>
+      <label id="customField" hidden>Egen kategori<input id="custom" maxlength="40" placeholder="Ange kategorins namn"></label>
+      <p class="note" id="balancePreview"></p>
+      <div class="actions"><button type="button" class="plain" id="remove">Ta bort</button><button class="primary">Spara transaktion</button></div>
+    </form>
+  </dialog>
+  <dialog id="accountDialog" aria-labelledby="accountTitle">
+    <form id="accountForm">
+      <div class="dialogHead"><h2 id="accountTitle">Hantera konton</h2><button type="button" class="plain" data-close aria-label="Stäng"><span data-icon="close"></span></button></div>
+      <p>Välj namn så att du känner igen kontona. Bara konton utan transaktioner kan tas bort.</p>
+      <div id="accountNames"></div>
+      <button type="button" class="plain" id="more"><span data-icon="plus"></span>Lägg till konto</button>
+      <button class="primary" id="saveAccounts">Spara konton</button>
+    </form>
+  </dialog>
+  <dialog id="allocationDialog" aria-labelledby="allocationTitle">
+    <div class="dialogHead"><h2 id="allocationTitle">Fördela tidigare rader</h2><button type="button" class="plain" data-close aria-label="Stäng"><span data-icon="close"></span></button></div>
+    <p>Välj en rad för att dela beloppet mellan flera konton eller lägga hela beloppet på ett konto.</p>
+    <div id="pendingRows"></div>
+    <form id="assignForm">
+      <label>Fördela flera rader samtidigt<select id="batchType"></select></label>
+      <label>Konto<select id="batchAccount" required></select></label>
+      <button class="primary">Tilldela konto</button>
+    </form>
+  </dialog>
+  <dialog id="spread" aria-labelledby="spreadTitle">
+    <form id="schedule">
+      <div class="dialogHead"><h2 id="spreadTitle">Fördela datum</h2><button type="button" class="plain" data-close aria-label="Stäng"><span data-icon="close"></span></button></div>
+      <p>Rader utan datum fördelas jämnt i registreringsordning. Befintliga datum ändras inte.</p>
+      <div class="pair">
+        <label>Från<input id="startDay" type="date" required></label>
+        <label>Till<input id="endDay" type="date" required></label>
+      </div>
+      <p class="note" id="spreadHelp"></p>
+      <button class="primary">Spara uppskattade datum</button>
+    </form>
+  </dialog>
+  <dialog id="compare" aria-labelledby="compareTitle">
+    <div class="dialogHead"><h2 id="compareTitle">Stäm av saldo</h2><button type="button" class="plain" data-close aria-label="Stäng"><span data-icon="close"></span></button></div>
+    <label>Stäm av<select id="checkAccount"></select></label>
+    <p id="reconcileHint"></p>
+    <div class="line">Saldo i appen<strong id="bookBalance"></strong></div>
+    <label>Saldo hos banken (kr)<input id="bank" type="text" inputmode="text" autocomplete="off" placeholder="0,00" maxlength="22"></label>
+    <div aria-live="polite" id="comparison" class="note"></div>
+    <button class="primary" id="adjust" hidden></button>
+  </dialog>
+  <div id="notice" role="status" hidden><span id="message"></span><button id="undo">Ångra</button><button id="dismiss" aria-label="Stäng meddelande"><span data-icon="close"></span></button></div>
+</body>
+</html>
